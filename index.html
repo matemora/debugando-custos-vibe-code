@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vale a pena migrar? — Calculadora de payback</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=Fira+Code:wght@400;500;600&display=swap');
+
+  :root{
+    --bg: #14171b;
+    --surface: #1c2126;
+    --surface-2: #242a31;
+    --border: #313a42;
+    --blue: #3c71dd;
+    --blue-soft: #6f93e8;
+    --pink: #ed5ea6;
+    --pink-soft: #f393c1;
+    --text: #eef1f4;
+    --text-dim: #9aa5b1;
+    --good: #52c98a;
+    --mid: #e8b654;
+    --bad: #ed5ea6;
+    --radius: 14px;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(60,113,221,0.16), transparent 55%),
+      radial-gradient(900px 500px at 100% 0%, rgba(237,94,166,0.10), transparent 50%),
+      var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 32px 16px 64px;
+  }
+
+  .wrap{ max-width: 640px; margin: 0 auto; }
+
+  .console-head{
+    font-family: 'Fira Code', monospace;
+    font-size: 13px;
+    color: var(--blue-soft);
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom: 18px;
+    letter-spacing: 0.02em;
+  }
+  .console-head .dot{ width:8px; height:8px; border-radius:50%; background: var(--pink); box-shadow: 0 0 8px var(--pink); }
+
+  h1{
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(24px, 5vw, 32px);
+    line-height: 1.15;
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+  h1 span{ color: var(--pink); }
+
+  .sub{
+    color: var(--text-dim);
+    font-size: 15px;
+    margin: 0 0 28px;
+    max-width: 52ch;
+  }
+
+  .progress{
+    display:flex;
+    gap: 6px;
+    margin-bottom: 26px;
+  }
+  .progress .seg{
+    height: 4px;
+    flex: 1;
+    background: var(--surface-2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress .seg i{
+    display:block;
+    height:100%;
+    width:0%;
+    background: linear-gradient(90deg, var(--blue), var(--pink));
+    transition: width .4s ease;
+  }
+  .progress .seg.done i{ width:100%; }
+  .progress .seg.active i{ width:100%; }
+
+  .step-tag{
+    font-family:'Fira Code', monospace;
+    font-size: 12px;
+    color: var(--blue-soft);
+    margin-bottom: 8px;
+  }
+
+  .card{
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 22px;
+    margin-bottom: 18px;
+  }
+
+  .card h2{
+    font-family:'Space Grotesk', sans-serif;
+    font-size: 19px;
+    margin: 0 0 6px;
+  }
+  .card p.help{
+    color: var(--text-dim);
+    font-size: 13.5px;
+    line-height: 1.5;
+    margin: 0 0 18px;
+  }
+
+  .field{ margin-bottom: 16px; }
+  .field:last-child{ margin-bottom: 0; }
+  .field label{
+    display:block;
+    font-size: 13.5px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+  .money-input{
+    position:relative;
+  }
+  .money-input span{
+    position:absolute;
+    left:14px; top:50%; transform: translateY(-50%);
+    font-family:'Fira Code', monospace;
+    color: var(--text-dim);
+    font-size: 15px;
+  }
+  input[type=number]{
+    width:100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family:'Fira Code', monospace;
+    font-size: 16px;
+    padding: 12px 12px 12px 34px;
+    border-radius: 10px;
+    outline: none;
+    transition: border-color .15s ease;
+    -moz-appearance: textfield;
+  }
+  input[type=number]:focus{ border-color: var(--blue); }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+
+  .hint-btn{
+    background: none;
+    border: 1px dashed var(--border);
+    color: var(--blue-soft);
+    font-size: 12.5px;
+    font-family:'Inter', sans-serif;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor:pointer;
+    margin-top: 8px;
+  }
+  .hint-btn:hover{ border-color: var(--blue-soft); color: var(--text); }
+  .hint-note{
+    display:none;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    background: var(--surface-2);
+    border-left: 2px solid var(--pink);
+    padding: 8px 10px;
+    border-radius: 6px;
+    margin-top: 8px;
+    line-height:1.5;
+  }
+  .hint-note.show{ display:block; }
+
+  .tiers{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 480px){ .tiers{ grid-template-columns: 1fr; } }
+  .tier{
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 10px;
+    text-align:left;
+    cursor:pointer;
+    color: var(--text);
+    font-family:'Inter', sans-serif;
+  }
+  .tier strong{ display:block; font-size: 13.5px; margin-bottom: 3px; }
+  .tier span{ display:block; font-size: 11.5px; color: var(--text-dim); font-family:'Fira Code', monospace; }
+  .tier:hover{ border-color: var(--blue-soft); }
+  .tier.selected{ border-color: var(--pink); background: rgba(237,94,166,0.08); }
+
+  .nav{
+    display:flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 22px;
+  }
+  button.primary, button.ghost{
+    font-family:'Space Grotesk', sans-serif;
+    font-size: 14.5px;
+    font-weight: 600;
+    padding: 12px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    border: none;
+  }
+  button.primary{
+    background: linear-gradient(90deg, var(--blue), var(--pink));
+    color: #0e1013;
+    flex: 1;
+  }
+  button.primary:hover{ filter: brightness(1.08); }
+  button.ghost{
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+  }
+  button.ghost:hover{ color: var(--text); border-color: var(--text-dim); }
+
+  .terminal{
+    background: #0e1013;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    font-family:'Fira Code', monospace;
+    font-size: 13.5px;
+    line-height: 1.9;
+    color: var(--text-dim);
+    margin-bottom: 18px;
+  }
+  .terminal .line{ opacity:0; animation: fadein .4s forwards; }
+  .terminal .line:nth-child(1){ animation-delay: .05s; }
+  .terminal .line:nth-child(2){ animation-delay: .35s; }
+  .terminal .line:nth-child(3){ animation-delay: .65s; }
+  .terminal .line:nth-child(4){ animation-delay: .95s; }
+  .terminal .line:nth-child(5){ animation-delay: 1.3s; }
+  @keyframes fadein{ to{ opacity:1; } }
+  .terminal b{ color: var(--text); }
+  .terminal .accent{ color: var(--pink-soft); }
+  .terminal .prompt{ color: var(--blue-soft); }
+
+  .result-headline{
+    font-family:'Space Grotesk', sans-serif;
+    font-size: clamp(22px, 5.5vw, 30px);
+    margin: 4px 0 6px;
+    opacity: 0;
+    animation: fadein .5s forwards;
+    animation-delay: 1.5s;
+  }
+  .result-sub{
+    font-size: 14px;
+    color: var(--text-dim);
+    margin: 0 0 20px;
+    line-height:1.55;
+    opacity: 0;
+    animation: fadein .5s forwards;
+    animation-delay: 1.65s;
+  }
+
+  .ruler{
+    opacity: 0;
+    animation: fadein .5s forwards;
+    animation-delay: 1.8s;
+  }
+  .ruler-track{
+    position: relative;
+    height: 6px;
+    background: var(--surface-2);
+    border-radius: 4px;
+    margin: 34px 4px 8px;
+  }
+  .ruler-fill{
+    position:absolute; left:0; top:0; height:100%;
+    background: linear-gradient(90deg, var(--blue), var(--pink));
+    border-radius: 4px;
+    width: 0%;
+  }
+  .ruler-marker{
+    position:absolute;
+    top: -30px;
+    transform: translateX(-50%);
+    font-family:'Fira Code', monospace;
+    font-size: 12px;
+    color: var(--text);
+    white-space:nowrap;
+  }
+  .ruler-marker .pin{
+    width:10px; height:10px; border-radius:50%;
+    background: var(--pink);
+    box-shadow: 0 0 10px var(--pink);
+    margin: 0 auto 4px;
+  }
+  .ruler-labels{
+    display:flex; justify-content: space-between;
+    font-size: 11px; color: var(--text-dim);
+    font-family:'Fira Code', monospace;
+    padding: 0 4px;
+  }
+
+  .badge{
+    display:inline-block;
+    font-family:'Fira Code', monospace;
+    font-size: 12.5px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  .badge.good{ background: rgba(82,201,138,0.14); color: var(--good); border: 1px solid rgba(82,201,138,0.3); }
+  .badge.mid{ background: rgba(232,182,84,0.14); color: var(--mid); border: 1px solid rgba(232,182,84,0.3); }
+  .badge.bad{ background: rgba(237,94,166,0.14); color: var(--bad); border: 1px solid rgba(237,94,166,0.3); }
+
+  .redo{
+    display:block;
+    width:100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family:'Inter', sans-serif;
+    font-size: 13.5px;
+    padding: 12px;
+    border-radius: 10px;
+    cursor:pointer;
+    margin-top: 6px;
+  }
+  .redo:hover{ color: var(--text); border-color: var(--text-dim); }
+
+  .step{ display:none; }
+  .step.active{ display:block; }
+
+  :focus-visible{ outline: 2px solid var(--pink-soft); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="console-head"><span class="dot"></span> debugando_seus_custos.sh</div>
+  <h1>Vale a pena continuar pagando<br>ou migrar pra <span>algo seu</span>?</h1>
+  <p class="sub">Antes de decidir, é preciso saber quanto as coisas realmente custam — mesmo que você nunca tenha parado pra olhar. Vamos estimar juntos, passo a passo.</p>
+
+  <div class="progress" id="progress"></div>
+
+  <!-- STEP 1 -->
+  <div class="step active" data-step="1">
+    <div class="step-tag">passo 1 de 4</div>
+    <div class="card">
+      <h2>Quanto você paga hoje?</h2>
+      <p class="help">O valor da mensalidade da ferramenta (ex: Lovable) e qualquer coisa extra que você compre nela, tipo créditos ou add-ons.</p>
+      <div class="field">
+        <label for="toolMonthly">Mensalidade da ferramenta</label>
+        <div class="money-input"><span>R$</span><input type="number" id="toolMonthly" min="0" placeholder="Ex: 100"></div>
+        <button class="hint-btn" onclick="toggleHint('h1')">não sei quanto pago →</button>
+        <div class="hint-note" id="h1">Abre o app do seu banco ou a fatura do cartão e procura por "Lovable" (ou o nome da ferramenta) nos últimos lançamentos. Geralmente é um valor fixo que se repete todo mês.</div>
+      </div>
+      <div class="field">
+        <label for="toolExtra">Gasta algo além da mensalidade? (créditos extra, add-ons)</label>
+        <div class="money-input"><span>R$</span><input type="number" id="toolExtra" min="0" placeholder="0" value="0"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step" data-step="2">
+    <div class="step-tag">passo 2 de 4</div>
+    <div class="card">
+      <h2>Isso já te custou vendas?</h2>
+      <p class="help">Às vezes o custo real não é a mensalidade — é o que você deixa de ganhar porque a ferramenta não faz algo que você precisa. Se nunca aconteceu, pode deixar 0.</p>
+      <div class="field">
+        <label for="oppCost">Quanto você acha que perdeu esse mês por limitação da ferramenta</label>
+        <div class="money-input"><span>R$</span><input type="number" id="oppCost" min="0" placeholder="0" value="0"></div>
+        <button class="hint-btn" onclick="toggleHint('h2')">como estimar isso? →</button>
+        <div class="hint-note" id="h2">Pensa em algo tipo: "perdi 2 clientes de R$150 porque não consegui montar o checkout do jeito certo" → 2 × R$150 = R$300. Não precisa ser exato, uma estimativa grosseira já ajuda.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="step" data-step="3">
+    <div class="step-tag">passo 3 de 4</div>
+    <div class="card">
+      <h2>Quanto custaria manter sozinho?</h2>
+      <p class="help">Escolhe o tamanho que mais parece com o seu produto — a gente já preenche uma estimativa (domínio + hospedagem + banco de dados, usando uma stack tipo Cloudflare Pages + Supabase) e você pode ajustar.</p>
+      <div class="tiers" id="tiersFuture">
+        <div class="tier" data-value="8" onclick="selectTier(this,'futureMonthly')"><strong>Começando</strong><span>poucos usuários, mesmo pagando<br>~R$ 8/mês</span></div>
+        <div class="tier" data-value="135" onclick="selectTier(this,'futureMonthly')"><strong>Crescendo</strong><span>passou de ~50 mil usuários/mês<br>~R$ 135/mês</span></div>
+        <div class="tier" data-value="400" onclick="selectTier(this,'futureMonthly')"><strong>Escala</strong><span>muito tráfego/dados<br>~R$ 400+/mês</span></div>
+      </div>
+      <div class="field">
+        <label for="futureMonthly">Custo mensal estimado (domínio + hospedagem + banco)</label>
+        <div class="money-input"><span>R$</span><input type="number" id="futureMonthly" min="0" placeholder="Escolha um tamanho acima ou digite"></div>
+        <button class="hint-btn" onclick="toggleHint('h3')">por que não é sempre R$0? →</button>
+        <div class="hint-note" id="h3">Hospedagem (ex: Cloudflare Pages) e banco de dados (ex: Supabase) podem ser usados pra cobrar clientes de verdade sem pagar nada — a pegadinha não é "vender", é volume: banco até 500 MB, até 50 mil usuários ativos por mês, até 5 GB de tráfego. A maioria dos produtos pequenos/médios nunca bate nisso. Quando bate, o Supabase Pro custa uns R$130/mês; a hospedagem, na maioria dos casos, continua grátis mesmo depois disso.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="step" data-step="4">
+    <div class="step-tag">passo 4 de 4</div>
+    <div class="card">
+      <h2>Quanto custaria migrar?</h2>
+      <p class="help">O que você pagaria pra alguém (ou você mesma, se for técnica) reescrever/exportar o projeto pra fora da ferramenta. Escolhe o tamanho e ajusta se quiser.</p>
+      <div class="tiers" id="tiersMigration">
+        <div class="tier" data-value="1200" onclick="selectTier(this,'migrationCost')"><strong>Simples</strong><span>R$ 800 – 2.000</span></div>
+        <div class="tier" data-value="4500" onclick="selectTier(this,'migrationCost')"><strong>Médio</strong><span>R$ 3.000 – 6.000</span></div>
+        <div class="tier" data-value="10000" onclick="selectTier(this,'migrationCost')"><strong>Complexo</strong><span>R$ 8.000+</span></div>
+      </div>
+      <div class="field">
+        <label for="migrationCost">Custo estimado de migração (uma vez só)</label>
+        <div class="money-input"><span>R$</span><input type="number" id="migrationCost" min="0" placeholder="Escolha um tamanho acima ou digite"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 5: RESULT -->
+  <div class="step" data-step="5">
+    <div class="step-tag">resultado</div>
+    <div class="card" id="resultCard"></div>
+    <button class="redo" onclick="restart()">↺ refazer com outros números</button>
+  </div>
+
+  <div class="nav">
+    <button class="ghost" id="backBtn" onclick="go(-1)" style="visibility:hidden;">Voltar</button>
+    <button class="primary" id="nextBtn" onclick="go(1)">Continuar</button>
+  </div>
+
+</div>
+
+<script>
+  const totalSteps = 5;
+  let current = 1;
+
+  const progress = document.getElementById('progress');
+  for(let i=1;i<totalSteps;i++){
+    const seg = document.createElement('div');
+    seg.className = 'seg';
+    seg.id = 'seg'+i;
+    seg.innerHTML = '<i></i>';
+    progress.appendChild(seg);
+  }
+
+  function updateProgress(){
+    for(let i=1;i<totalSteps;i++){
+      const seg = document.getElementById('seg'+i);
+      seg.classList.remove('active','done');
+      if(i < current) seg.classList.add('done');
+      else if(i === current) seg.classList.add('active');
+    }
+  }
+
+  function toggleHint(id){
+    document.getElementById(id).classList.toggle('show');
+  }
+
+  function selectTier(el, fieldId){
+    const group = el.parentElement.querySelectorAll('.tier');
+    group.forEach(t => t.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById(fieldId).value = el.dataset.value;
+  }
+
+  function go(dir){
+    const nextStep = current + dir;
+    if(nextStep < 1) return;
+
+    if(dir === 1 && current === totalSteps - 1){
+      calculate();
+    }
+
+    if(nextStep > totalSteps) return;
+
+    document.querySelector('.step.active').classList.remove('active');
+    current = nextStep;
+    document.querySelector('.step[data-step="'+current+'"]').classList.add('active');
+
+    document.getElementById('backBtn').style.visibility = current === 1 ? 'hidden' : 'visible';
+    const nextBtn = document.getElementById('nextBtn');
+    if(current === totalSteps){
+      nextBtn.style.display = 'none';
+    } else {
+      nextBtn.style.display = 'block';
+      nextBtn.textContent = current === totalSteps - 1 ? 'Calcular' : 'Continuar';
+    }
+    updateProgress();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function num(id){
+    const v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) ? 0 : v;
+  }
+
+  function brl(v){
+    return v.toLocaleString('pt-BR', {minimumFractionDigits:0, maximumFractionDigits:0});
+  }
+
+  function calculate(){
+    const toolMonthly = num('toolMonthly');
+    const toolExtra = num('toolExtra');
+    const oppCost = num('oppCost');
+    const futureMonthly = num('futureMonthly');
+    const migrationCost = num('migrationCost');
+
+    const A = toolMonthly + toolExtra + oppCost;
+    const B = futureMonthly;
+    const M = migrationCost;
+    const diff = A - B;
+
+    const card = document.getElementById('resultCard');
+
+    let terminalLines = [
+      '<span class="prompt">&gt;</span> custo atual: <b>R$ ' + brl(A) + '/mês</b>',
+      '<span class="prompt">&gt;</span> custo estimado depois: <b>R$ ' + brl(B) + '/mês</b>',
+      '<span class="prompt">&gt;</span> investimento de migração: <b>R$ ' + brl(M) + '</b>',
+    ];
+
+    if(diff <= 0){
+      terminalLines.push('<span class="prompt">&gt;</span> <span class="accent">calculando payback...</span> não aplicável');
+      card.innerHTML = `
+        <div class="terminal">${terminalLines.map((l,i)=>`<div class="line">${l}</div>`).join('')}</div>
+        <span class="badge bad">provavelmente não vale migrar agora</span>
+        <div class="result-headline">Manter a ferramenta ainda sai mais barato por mês</div>
+        <div class="result-sub">Com esses números, se virar sozinho custaria igual ou mais caro por mês do que pagar a ferramenta — então o problema não é preço. Se a vontade de migrar é real, o motivo provavelmente é outro (função que falta, dependência da plataforma). Vale revisitar essa conta daqui uns meses, quando o produto crescer.</div>
+      `;
+      return;
+    }
+
+    const payback = M / diff;
+    const paybackRounded = Math.round(payback * 10) / 10;
+
+    terminalLines.push('<span class="prompt">&gt;</span> <span class="accent">tempo de retorno: ' + paybackRounded + ' meses</span>');
+
+    let badge, headline, sub;
+    if(payback < 6){
+      badge = ['good','payback rápido'];
+      headline = 'Migrar se paga em menos de 6 meses';
+      sub = 'Esse é um payback curto — o investimento de sair da ferramenta se recupera rápido. Se você pretende manter esse produto rodando, vale muito a pena começar a planejar a migração.';
+    } else if(payback < 12){
+      badge = ['good','payback razoável'];
+      headline = 'Payback em torno de ' + Math.round(payback) + ' meses';
+      sub = 'Dá pra considerar seriamente, principalmente se o produto já tem uso constante. Vale começar a se planejar, mesmo que a migração não seja imediata.';
+    } else if(payback < 24){
+      badge = ['mid','payback longo'];
+      headline = 'Vai levar cerca de ' + Math.round(payback) + ' meses pra se pagar';
+      sub = 'Só compensa se você tiver bastante confiança de que vai manter e crescer esse produto por um bom tempo. Se ainda está validando a ideia, talvez seja cedo pra migrar.';
+    } else {
+      badge = ['bad','payback muito longo'];
+      headline = 'Levaria mais de ' + Math.round(payback) + ' meses pra se pagar';
+      sub = 'Com esses números, provavelmente não vale migrar agora — o custo de sair é alto demais perto do que você economizaria por mês. Foca em crescer dentro da ferramenta por enquanto e revisita essa conta depois.';
+    }
+
+    const cappedMonths = Math.min(paybackRounded, 36);
+    const pct = (cappedMonths / 36) * 100;
+    const markerLabel = paybackRounded > 36 ? '>36 meses' : paybackRounded + ' meses';
+
+    card.innerHTML = `
+      <div class="terminal">${terminalLines.map((l,i)=>`<div class="line">${l}</div>`).join('')}</div>
+      <span class="badge ${badge[0]}">${badge[1]}</span>
+      <div class="result-headline">${headline}</div>
+      <div class="result-sub">${sub}</div>
+      <div class="ruler">
+        <div class="ruler-track">
+          <div class="ruler-fill" style="width:${pct}%"></div>
+          <div class="ruler-marker" style="left:${pct}%"><div class="pin"></div>${markerLabel}</div>
+        </div>
+        <div class="ruler-labels"><span>0</span><span>12</span><span>24</span><span>36+ meses</span></div>
+      </div>
+    `;
+  }
+
+  function restart(){
+    document.querySelectorAll('input[type=number]').forEach(i => { if(i.id !== 'toolExtra' && i.id !== 'oppCost') i.value=''; });
+    document.getElementById('toolExtra').value = 0;
+    document.getElementById('oppCost').value = 0;
+    document.querySelectorAll('.tier').forEach(t => t.classList.remove('selected'));
+    document.querySelectorAll('.hint-note').forEach(h => h.classList.remove('show'));
+    document.querySelector('.step.active').classList.remove('active');
+    current = 1;
+    document.querySelector('.step[data-step="1"]').classList.add('active');
+    document.getElementById('backBtn').style.visibility = 'hidden';
+    document.getElementById('nextBtn').style.display = 'block';
+    document.getElementById('nextBtn').textContent = 'Continuar';
+    updateProgress();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  updateProgress();
+</script>
+</body>
+</html>
